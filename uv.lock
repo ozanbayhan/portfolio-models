@@ -3245,7 +3245,7 @@ wheels = [
 
 [[package]]
 name = "skfolio"
-version = "1.14.6"
+version = "1.15.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "clarabel" },
@@ -3256,9 +3256,9 @@ dependencies = [
     { name = "scikit-learn" },
     { name = "scipy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/43/a9/01a6f27dbebee9a5d7fb386d516bb5b040b90bcc599d6426f84f340ae5fe/skfolio-1.14.6.tar.gz", hash = "sha256:799c81384ba5179f8115b32ccfcb6b989194e5c64a80788b5cb8508066c827b6", size = 1294087, upload-time = "2026-11-23T23:17:53.874Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fc/fe/81437b7d195517e408de6ac10b5352675332b9be218a1a0b5f8490d32621/skfolio-1.15.1.tar.gz", hash = "sha256:75d824f58bd4e9e363dd1839fa99e726eba51c53b38272161fc97f17c4b4af49", size = 1294525, upload-time = "2026-11-27T16:07:47.811Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/31/2e/fe5e1cda94f753c8fec16f21c00095596a1a7fce8539094263510b5264a6/skfolio-1.14.6-py3-none-any.whl", hash = "sha256:cb8bd55c35fedce94470586083a6fab883f1005af2703be0ab96ec7ea4831b58", size = 1518467, upload-time = "2026-11-23T23:17:52.011Z" },
+    { url = "https://files.pythonhosted.org/packages/06/39/d1727763b663d3e873274c109abb33f76717a49fd5b52a6e29f9891e1ba0/skfolio-1.15.1-py3-none-any.whl", hash = "sha256:0e0e70fa803996a4e429879f9d4616b3a2d277bf78fe095045bd27f2683b5c91", size = 1519128, upload-time = "2026-11-27T16:07:45.716Z" },
 ]
 
 [[package]]
