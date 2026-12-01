@@ -24,7 +24,7 @@ jobs:
       - run: uv sync --locked
       - run: uv run python scripts/gen_docs.py
       - run: uvx --with mkdocs-material mkdocs build --strict
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
   deploy:
