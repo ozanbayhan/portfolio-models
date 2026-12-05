@@ -77,6 +77,7 @@ All settings are optional. Put them in `.env` (Compose), pass them with `-e` (Do
 | `PM_COOKIE_SECRET` | random per start | Long random string; set it or users are signed out on every restart |
 | `PM_OAUTH_METADATA_URL` | Google | Any OIDC provider's discovery URL (Auth0, Keycloak, Microsoft Entra …) |
 | `PM_EVDS_API_KEY` | — | TCMB EVDS key for up-to-date Turkish CPI; OECD is used otherwise |
+| `PM_FGI_URL` | GitHub raw URL of bist-fear-greed-index `data/` | Base URL of your own copy of the BIST Fear & Greed data (`latest.json`, `history.csv`) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | `smtp.gmail.com` / `465` | Weekly email delivery (SSL) |
 | `MAIL_FROM` | `SMTP_USER` | Sender shown in emails |
 | `APP_URL` | public demo | Link in emails — set it to your `PM_PUBLIC_URL` |

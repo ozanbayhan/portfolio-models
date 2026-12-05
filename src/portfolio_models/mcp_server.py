@@ -284,6 +284,15 @@ def get_inflation(region: Region = "TR", months: int = 12) -> dict:
             "yoy_inflation_pct": {f"{d:%Y-%m}": _pct(v) for d, v in yoy.items()}}
 
 
+def get_bist_fear_greed(days: int = 30) -> dict:
+    """BIST Fear & Greed Index for Borsa Istanbul (0 = extreme fear, 100 = extreme greed): latest value and label,
+    values a day/week/month/year ago, the seven component scores and the daily series of the last `days` calendar
+    days (0 = no series). Updated every BIST trading day after the close. A sentiment gauge, not a trading signal."""
+    from . import fear_greed
+
+    return fear_greed.summary(days)
+
+
 def list_portfolios() -> list[dict]:
     """Saved portfolios (positions and transactions) of the configured user, most recently changed first."""
     engine = _engine()
@@ -621,7 +630,7 @@ def build_server(read_only: bool | None = None):
     local_ro = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
     write = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
     for fn, ann in ((list_models, local_ro), (optimize_portfolio, ro), (backtest_models, ro), (get_prices, ro),
-                    (get_inflation, ro), (list_portfolios, local_ro), (get_portfolio, ro),
+                    (get_inflation, ro), (get_bist_fear_greed, ro), (list_portfolios, local_ro), (get_portfolio, ro),
                     (list_model_portfolios, local_ro), (get_model_portfolio, local_ro),
                     (compare_model_portfolios, ro), (rank_model_portfolios, ro), (analyze_model_portfolio, ro)):
         server.tool(annotations=ann)(fn)
