@@ -39,6 +39,7 @@ background.
 | `GET /api/portfolios/{slug}/analysis?currency=&benchmark=&revision=` | [Optimisation analysis](model-portfolios.md#optimisation-analysis) of one revision |
 | `GET /api/analysis?currency=&benchmark=` | Optimisation analysis of **all** portfolios: per portfolio the firm's rank among the models by Sharpe, closest and best model, selection/weighting split; per model how often it beat the firm and was closest |
 | `GET /api/compare?slugs=a,b&currency=&benchmark=` | Index series and returns of up to 8 portfolios plus the benchmark |
+| `GET /api/fear-greed?days=30` | [BIST Fear & Greed Index](https://github.com/ozanbayhan/bist-fear-greed-index): latest 0–100 value, label (`label_tr`, `label_en`), values a day/week/month/year ago, seven component scores, band scale and the last `days` calendar days as `[["YYYY-MM-DD", value], …]` (`days=0` omits it). Values are 0–100, not fractions. `503` if the source is unreachable |
 
 The analysis, rankings and performance are a statistical summary of past prices computed by this app and are not
 investment advice.

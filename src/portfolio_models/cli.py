@@ -64,6 +64,37 @@ def serve(args) -> None:
     raise SystemExit(subprocess.call(cmd, env=env))
 
 
+def fear_greed_cmd(args) -> None:
+    """BIST Korku & Açgözlülük Endeksi'ni yazdırır."""
+    import json
+    import sys
+
+    from . import fear_greed
+
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        s = fear_greed.summary(args.days)
+    except fear_greed.FearGreedUnavailable as e:
+        raise SystemExit(str(e)) from e
+    if args.json:
+        print(json.dumps(s, ensure_ascii=False, indent=2))
+        return
+    print(f"BIST Korku & Açgözlülük Endeksi — {s['date']}")
+    print(f"  {s['value']:5.1f}  {s['label_tr']}")
+    for label, k in (("Önceki kapanış", "previous_close"), ("1 hafta önce", "one_week_ago"),
+                     ("1 ay önce", "one_month_ago"), ("1 yıl önce", "one_year_ago")):
+        v = s[k]
+        print(f"  {label:15s} {'-' if v is None else f'{v:5.1f}'}")
+    print("  Bileşenler:")
+    for c in s["components"]:
+        v = c["value"]
+        print(f"    {c['label_tr']:33s} {'-' if v is None else f'{v:5.1f}'}")
+    for d, v in s.get("history", []):
+        print(f"  {d}  {v:5.1f}")
+    print(f"  Kaynak: {s['source']}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="portfolio-models", description="Portföy modelleri")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -95,6 +126,10 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--port", type=int, default=8770)
     ap.add_argument("--data-dir", default=None, help="Web arayüzü ve MCP ile aynı klasör (varsayılan ~/.portfolio-models)")
 
+    fg = sub.add_parser("fear-greed", help="BIST Korku & Açgözlülük Endeksi'nin güncel değeri")
+    fg.add_argument("--days", type=int, default=0, help="Son N günün günlük değerlerini de göster")
+    fg.add_argument("--json", action="store_true", help="JSON olarak yaz")
+
     w = sub.add_parser("weights", help="Güncel veriyle her modelin ağırlıklarını hesapla")
     _add_data_args(w)
 
@@ -125,6 +160,9 @@ def main(argv: list[str] | None = None) -> None:
         from .api import run as run_api
 
         run_api(host=args.host, port=args.port)
+        return
+    if args.cmd == "fear-greed":
+        fear_greed_cmd(args)
         return
     if args.cmd == "report":
         from .report import main as report_main

@@ -90,6 +90,7 @@ Everything is MIT-licensed and self-hostable ([`deploy/archive/`](deploy/archive
 | 🏦 **TEFAS funds** | Upload price history from TEFAS exports or type it in; funds join charts and rebalancing |
 | ⚖️ **Rebalancing suggestions** | Exact buy/sell quantities to reach any model's target, whole shares for BIST, never overdrawing cash |
 | 📊 **Benchmarks & inflation** | Compare in TRY, USD or EUR against BIST100, S&P 500, DAX, gold and Turkish, US or German CPI (TCMB EVDS, FRED/BLS, Bundesbank — OECD as fallback) — nominal and real returns |
+| 🌡️ **BIST Fear & Greed Index** | Daily 0–100 sentiment gauge for Borsa Istanbul from seven market indicators ([bist-fear-greed-index](https://github.com/ozanbayhan/bist-fear-greed-index)) — CLI, JSON API and MCP tool |
 | 📧 **Weekly email summary** | Opt-in Monday digest of value, weekly change and stale fund prices |
 | 🌐 **Three languages** | Türkçe, English, Deutsch — UI, commentary, model guide and emails |
 | 👥 **Multi-user or single-user** | Google sign-in with per-user isolation, or zero-config local mode |

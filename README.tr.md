@@ -47,6 +47,7 @@ ağırlıklı (TWR) getiri, BIST100, dolar ve altına karşı enflasyondan arın
 - 🏦 **TEFAS fonları** — TEFAS'tan indirilen CSV/Excel ya da elle girilen fiyat geçmişi
 - ⚖️ **Yeniden dengeleme önerisi** — adet adet alım/satım, BIST için tam adet, nakdi eksiye düşürmeden
 - 📊 **Benchmark ve enflasyon** — TL, dolar ya da euro bazında BIST100, S&P 500, DAX, altın; Türkiye, ABD ya da Almanya TÜFE'si (TCMB EVDS, FRED/BLS, Bundesbank; yedek olarak OECD); nominal ve reel getiri
+- 🌡️ **BIST Korku & Açgözlülük Endeksi** — Borsa İstanbul için yedi göstergeden günlük 0–100 duyarlılık ölçüsü ([bist-fear-greed-index](https://github.com/ozanbayhan/bist-fear-greed-index)); komut satırı, JSON API ve MCP aracı
 - 📧 **Haftalık e-posta özeti** (isteğe bağlı)
 - 🌐 **Üç dil** — Türkçe, English, Deutsch
 - 👥 **Çok ya da tek kullanıcı** — Google ile giriş ve kullanıcıya özel kayıt, ya da ayarsız yerel mod

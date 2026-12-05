@@ -49,6 +49,7 @@ Transaktionen, Dividenden, Ein- und Auszahlungen, Cash in mehreren Währungen, g
 - 🏦 **TEFAS-Fonds** (türkische Investmentfonds) mit hochgeladener oder manueller Preishistorie
 - ⚖️ **Rebalancing-Vorschläge** — exakte Stückzahlen, ganze BIST-Aktien, ohne Cash zu überziehen
 - 📊 **Benchmarks und Inflation** — in Lira, US-Dollar oder Euro gegen BIST100, S&P 500, DAX, Gold und den türkischen, US- oder deutschen VPI (TCMB EVDS, FRED/BLS, Bundesbank; OECD als Rückfall); nominale und reale Rendite
+- 🌡️ **BIST Fear & Greed Index** — tägliches Stimmungsbarometer (0–100) für die Börse Istanbul aus sieben Marktindikatoren ([bist-fear-greed-index](https://github.com/ozanbayhan/bist-fear-greed-index)); CLI, JSON-API und MCP-Tool
 - 📧 **Wöchentliche E-Mail-Zusammenfassung** (optional)
 - 🌐 **Drei Sprachen** — Deutsch, English, Türkçe
 - 👥 **Mehr- oder Einzelbenutzer** — Google-Anmeldung mit getrennten Daten oder Einzelplatzmodus ohne Konfiguration

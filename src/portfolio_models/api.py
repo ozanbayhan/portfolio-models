@@ -896,6 +896,24 @@ def create_app(archive: Archive | None = None, background: bool = True):
     def health(request: Request):
         return JSONResponse(clean({"ok": True, "version": app_version, "data_version": arc.version} | arc.base()))
 
+    def fear_greed_endpoint(request: Request):
+        """BIST Korku & Açgözlülük Endeksi; arşivden bağımsız, fiyat yüklemeyi beklemez."""
+        from . import fear_greed
+
+        try:
+            days = int(request.query_params.get("days", "30"))
+        except ValueError:
+            return JSONResponse({"error": "days must be an integer"}, status_code=400)
+        try:
+            body = fear_greed.summary(days)
+        except fear_greed.FearGreedUnavailable as e:
+            log.warning("fear & greed unavailable: %s", e)
+            return JSONResponse({"error": "BIST Fear & Greed data is temporarily unavailable."}, status_code=503)
+        except Exception:  # noqa: BLE001
+            log.exception("fear & greed error")
+            return JSONResponse({"error": "Internal error"}, status_code=500)
+        return JSONResponse(clean(body), headers={"Cache-Control": "public, max-age=900"})
+
     def index(request: Request):
         return JSONResponse({
             "name": "Portfolio Models API", "version": app_version,
@@ -903,7 +921,7 @@ def create_app(archive: Archive | None = None, background: bool = True):
             "endpoints": ["/api/health", "/api/meta", "/api/portfolios", "/api/leaderboard",
                           "/api/portfolios/{slug}", "/api/portfolios/{slug}/analysis", "/api/analysis",
                           "/api/lab/models", "POST /api/lab/optimize", "POST /api/lab/backtest",
-                          "POST /api/lab/black-litterman", "/api/compare?slugs=a,b"],
+                          "POST /api/lab/black-litterman", "/api/compare?slugs=a,b", "/api/fear-greed?days=30"],
         })
 
     routes = [
@@ -914,6 +932,7 @@ def create_app(archive: Archive | None = None, background: bool = True):
         Route("/api/leaderboard", endpoint(leaderboard)),
         Route("/api/compare", endpoint(compare)),
         Route("/api/analysis", endpoint(analysis_overview)),
+        Route("/api/fear-greed", fear_greed_endpoint),
         Route("/api/lab/models", lab_endpoint(lab_models, heavy=False)),
         Route("/api/lab/optimize", lab_endpoint(lab_optimize), methods=["POST"]),
         Route("/api/lab/backtest", lab_endpoint(lab_backtest), methods=["POST"]),

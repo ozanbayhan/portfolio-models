@@ -21,6 +21,7 @@ requests (Yahoo Finance, TCMB EVDS, FRED/BLS, Bundesbank, OECD).
 | `backtest_models` | Walk-forward backtest, ranked by Sharpe | no |
 | `get_prices` | Last close and 1-month / 1-year returns | no |
 | `get_inflation` | Year-over-year CPI for Turkey, the US or Germany | no |
+| `get_bist_fear_greed` | BIST Fear & Greed Index: latest 0–100 value, label, seven components and recent daily series | no |
 | `list_portfolios` | Your saved portfolios | no |
 | `get_portfolio` | Positions, transactions and live valuation in TRY (value, weight, P&L, weekly change) | no |
 | `list_model_portfolios` | Saved model portfolios (firm, country, last update) | no |

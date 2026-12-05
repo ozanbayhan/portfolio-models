@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **BIST Fear & Greed Index** as a data source: a daily 0–100 sentiment gauge for Borsa Istanbul built from seven
+  market indicators, published by [bist-fear-greed-index](https://github.com/ozanbayhan/bist-fear-greed-index).
+  Available as `GET /api/fear-greed?days=30`, the MCP tool `get_bist_fear_greed` and `portfolio-models fear-greed`.
+  Data is read from the published `latest.json`/`history.csv` (no API key), cached for an hour; `PM_FGI_URL`
+  points to a self-hosted copy.
+
 ## [0.7.3] — 2026-11-29
 
 ### Fixed
