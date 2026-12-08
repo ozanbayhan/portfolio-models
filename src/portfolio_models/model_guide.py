@@ -211,6 +211,34 @@ GUIDE: dict[str, dict] = {
             "de": "Stützt sich auf wenige schlechte Tage; bei kurzen Historien können die Ergebnisse instabil sein.",
         },
     },
+    "max_return_cvar": {
+        "year": "2002",
+        "origin": {
+            "tr": "Pavlo Krokhmal, Jonas Palmquist ve Stanislav Uryasev, \"Portfolio Optimization with Conditional Value-at-Risk Objective and Constraints\" (2002). Rockafellar-Uryasev'in CVaR formülasyonunu bir kısıt olarak kullanıp getiriyi en çoklaştırmayı gösterdiler; ortalama-varyans yerine 'risk bütçesi' düşüncesinin temeli.",
+            "en": "Pavlo Krokhmal, Jonas Palmquist and Stanislav Uryasev, \"Portfolio Optimization with Conditional Value-at-Risk Objective and Constraints\" (2002). They showed how to maximise return with the Rockafellar-Uryasev CVaR formulation used as a constraint, the basis of 'risk budget' thinking instead of mean-variance.",
+            "de": "Pavlo Krokhmal, Jonas Palmquist und Stanislav Uryasev, \"Portfolio Optimization with Conditional Value-at-Risk Objective and Constraints\" (2002). Sie zeigten, wie man die Rendite maximiert, wenn die CVaR-Formulierung von Rockafellar und Uryasev als Nebenbedingung dient – die Grundlage des Denkens in 'Risikobudgets' statt Mittelwert-Varianz.",
+        },
+        "idea": {
+            "tr": "En kötü %5'lik günlerin ortalama kaybı (CVaR %95) günlük %2'yi aşmayacak şekilde geçmiş getiriyi en çoklaştırır. Bütçe karşılanamıyorsa minimum CVaR portföyüne düşer.",
+            "en": "Maximises historical return while keeping the average loss on the worst 5% of days (CVaR 95%) at or below 2% a day. If no portfolio meets the budget, it falls back to the minimum-CVaR portfolio.",
+            "de": "Maximiert die historische Rendite, wobei der durchschnittliche Verlust der schlechtesten 5 % der Tage (CVaR 95 %) höchstens 2 % pro Tag betragen darf. Erfüllt kein Portfolio dieses Budget, greift es auf das Minimum-CVaR-Portfolio zurück.",
+        },
+        "read": {
+            "tr": "Min. CVaR ile birlikte okuyun: ağırlıklar aynıysa bütçe bu varlıklar için fazla sıkıdır ve model min. CVaR'a düşmüştür. Farklıysa model, izin verilen kuyruk riskini daha yüksek getirili varlıklara harcamıştır; backtest'te 'CVaR %95' sütunu bütçeye yakın olmalıdır.",
+            "en": "Read it next to min CVaR: identical weights mean the budget is too tight for these assets and the model fell back to min CVaR. If they differ, the model spent the allowed tail risk on higher-returning assets; the backtest's 'CVaR 95%' should sit near the budget.",
+            "de": "Lesen Sie es zusammen mit Minimum-CVaR: Gleiche Gewichte bedeuten, dass das Budget für diese Werte zu eng ist und das Modell auf Minimum-CVaR zurückgefallen ist. Weichen sie ab, hat das Modell das erlaubte Extremrisiko in renditestärkere Werte investiert; im Backtest sollte 'CVaR 95 %' nahe am Budget liegen.",
+        },
+        "strengths": {
+            "tr": "Riski bir sınır olarak koyar, yatırımcıların düşünme biçimine uygundur: 'kötü günlerde en fazla şu kadar kaybetmeyi kabul ediyorum, bunun içinde en iyi getiriyi ver.'",
+            "en": "Sets risk as a limit, which matches how investors think: 'I accept losing at most this much on bad days; give me the best return within that.'",
+            "de": "Setzt Risiko als Obergrenze, so wie Anleger denken: 'An schlechten Tagen verliere ich höchstens so viel; gib mir innerhalb dessen die beste Rendite.'",
+        },
+        "caution": {
+            "tr": "Geçmiş getiri tahminlerine maks. Sharpe kadar duyarlıdır ve bütçe gevşedikçe birkaç varlıkta yoğunlaşır. %2 sabit bir günlük eşiktir; çok oynak varlıklarda (ör. tek tek BIST hisseleri) sık sık min. CVaR'a düşebilir.",
+            "en": "As sensitive to past return estimates as max-Sharpe, and it concentrates in a few assets as the budget loosens. 2% is a fixed daily threshold; with very volatile assets (e.g. single BIST stocks) it may often fall back to min CVaR.",
+            "de": "Ebenso empfindlich gegenüber historischen Renditeschätzungen wie Max-Sharpe und konzentriert sich bei lockererem Budget auf wenige Werte. 2 % ist eine feste Tagesschwelle; bei sehr volatilen Werten (z. B. einzelnen BIST-Aktien) kann es oft auf Minimum-CVaR zurückfallen.",
+        },
+    },
     "min_cdar": {
         "year": "2003",
         "origin": {

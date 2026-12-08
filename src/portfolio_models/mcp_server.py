@@ -184,7 +184,7 @@ def _txn_view(row: dict) -> dict:
 
 
 def list_models() -> list[dict]:
-    """All 24 optimisation models with a one-line description."""
+    """All optimisation models with a one-line description."""
     from .i18n import get_lang, set_lang
     from .models import list_models as _list
 

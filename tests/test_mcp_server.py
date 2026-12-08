@@ -3,6 +3,7 @@ import asyncio
 import pandas as pd
 import pytest
 
+from portfolio_models import MODELS
 from portfolio_models import mcp_server as m
 from portfolio_models import report
 
@@ -74,7 +75,7 @@ def test_server_tools_and_read_only():
 
 def test_list_models_in_english():
     ms = m.list_models()
-    assert len(ms) == 24 and all(x["description"] for x in ms)
+    assert len(ms) == len(MODELS) and all(x["description"] for x in ms)
 
 
 def test_model_portfolio_tools(monkeypatch):

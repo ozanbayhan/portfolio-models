@@ -178,6 +178,10 @@ CATALOG: dict[str, dict[str, str]] = {
         "Max Sharpe with shrunk expected returns and Ledoit-Wolf covariance",
         "Max. Sharpe mit geschrumpften Erwartungen und Ledoit-Wolf-Kovarianz"),
     "Minimum CVaR (%95)": E("Minimum CVaR (95%)", "Minimum-CVaR (95 %)"),
+    "Maksimum getiri, CVaR bütçesiyle (günlük CVaR %95 ≤ %2)": E(
+        "Maximum return within a CVaR budget (daily CVaR 95% ≤ 2%)",
+        "Maximale Rendite mit CVaR-Budget (tägliche CVaR 95 % ≤ 2 %)",
+    ),
     "Maksimum Sortino oranı": E("Maximum Sortino ratio", "Maximale Sortino-Ratio"),
     "Minimum CDaR (drawdown riski)": E("Minimum CDaR (drawdown risk)", "Minimum-CDaR (Drawdown-Risiko)"),
     "Minimum maksimum düşüş": E("Minimum max drawdown", "Minimaler maximaler Drawdown"),

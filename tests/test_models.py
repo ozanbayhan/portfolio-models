@@ -57,3 +57,15 @@ def test_max_weight_constraint(returns):
     assert not supports_max_weight("equal_weighted")
     table = fit_weights(returns, ["max_sharpe"], max_weight=0.3)
     assert table["max_sharpe"].max() <= 0.3 + 1e-4
+
+
+def test_max_return_cvar_budget(returns):
+    from portfolio_models.models import MAX_CVAR_BUDGET
+
+    est = get_model("max_return_cvar").fit(returns)
+    assert est.predict(returns).cvar <= MAX_CVAR_BUDGET + 1e-6
+    # Bütçe karşılanamıyorsa minimum CVaR portföyüne düşer.
+    tight = get_model("max_return_cvar").set_params(max_cvar=1e-4).fit(returns)
+    min_cvar = get_model("min_cvar").fit(returns)
+    assert tight.fallback_ is not None
+    np.testing.assert_allclose(tight.weights_, min_cvar.weights_, atol=1e-4)

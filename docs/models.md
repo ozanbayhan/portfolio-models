@@ -12,6 +12,7 @@ Every model in Portfolio Models, with its history, core idea, how to read the re
 | [`max_sharpe`](#max_sharpe) | Maximum Sharpe ratio |
 | [`max_sharpe_shrunk`](#max_sharpe_shrunk) | Max Sharpe with shrunk expected returns and Ledoit-Wolf covariance |
 | [`min_cvar`](#min_cvar) | Minimum CVaR (95%) |
+| [`max_return_cvar`](#max_return_cvar) | Maximum return within a CVaR budget (daily CVaR 95% ≤ 2%) |
 | [`max_sortino`](#max_sortino) | Maximum Sortino ratio |
 | [`min_cdar`](#min_cdar) | Minimum CDaR (drawdown risk) |
 | [`min_max_drawdown`](#min_max_drawdown) | Minimum max drawdown |
@@ -126,6 +127,22 @@ Minimum CVaR (95%)
 **Strength:** Directly targets tail risk, the days of sharp falls.
 
 **Caution:** Relies on a few bad days; results can be unstable with short histories.
+
+## max_return_cvar
+
+Maximum return within a CVaR budget (daily CVaR 95% ≤ 2%)
+
+**Year:** 2002
+
+**Origin:** Pavlo Krokhmal, Jonas Palmquist and Stanislav Uryasev, "Portfolio Optimization with Conditional Value-at-Risk Objective and Constraints" (2002). They showed how to maximise return with the Rockafellar-Uryasev CVaR formulation used as a constraint, the basis of 'risk budget' thinking instead of mean-variance.
+
+**Core idea:** Maximises historical return while keeping the average loss on the worst 5% of days (CVaR 95%) at or below 2% a day. If no portfolio meets the budget, it falls back to the minimum-CVaR portfolio.
+
+**How to read the results:** Read it next to min CVaR: identical weights mean the budget is too tight for these assets and the model fell back to min CVaR. If they differ, the model spent the allowed tail risk on higher-returning assets; the backtest's 'CVaR 95%' should sit near the budget.
+
+**Strength:** Sets risk as a limit, which matches how investors think: 'I accept losing at most this much on bad days; give me the best return within that.'
+
+**Caution:** As sensitive to past return estimates as max-Sharpe, and it concentrates in a few assets as the budget loosens. 2% is a fixed daily threshold; with very volatile assets (e.g. single BIST stocks) it may often fall back to min CVaR.
 
 ## max_sortino
 

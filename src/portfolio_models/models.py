@@ -47,6 +47,21 @@ def _stacking():
     )
 
 
+#: max_return_cvar için günlük CVaR (%95) bütçesi: en kötü %5'lik günlerde ortalama kayıp en fazla %2.
+MAX_CVAR_BUDGET = 0.02
+
+
+def _max_return_cvar():
+    # Bütçe karşılanamıyorsa (tüm varlıklar daha riskliyse) problem çözümsüz kalır;
+    # o durumda bütçeye en yakın portföy olan minimum CVaR'a düşer (fitted `fallback_`).
+    return MeanRisk(
+        objective_function=ObjectiveFunction.MAXIMIZE_RETURN,
+        risk_measure=RiskMeasure.CVAR,
+        max_cvar=MAX_CVAR_BUDGET,
+        fallback=MeanRisk(risk_measure=RiskMeasure.CVAR),
+    )
+
+
 MODELS: dict[str, tuple[Factory, str]] = {
     # --- Basit referanslar
     "equal_weighted": (EqualWeighted, "Eşit ağırlık (1/N)"),
@@ -71,6 +86,7 @@ MODELS: dict[str, tuple[Factory, str]] = {
         "Maks. Sharpe, büzülmüş (shrinkage) beklenti ve Ledoit-Wolf kovaryans",
     ),
     "min_cvar": (lambda: MeanRisk(risk_measure=RiskMeasure.CVAR), "Minimum CVaR (%95)"),
+    "max_return_cvar": (_max_return_cvar, "Maksimum getiri, CVaR bütçesiyle (günlük CVaR %95 ≤ %2)"),
     "max_sortino": (
         lambda: MeanRisk(
             objective_function=ObjectiveFunction.MAXIMIZE_RATIO,
