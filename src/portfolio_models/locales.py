@@ -599,6 +599,15 @@ CATALOG: dict[str, dict[str, str]] = {
     "Şu sütunlar bulunamadı: {missing}. Bulunan sütunlar: {found}": E(
         "These columns were not found: {missing}. Columns found: {found}",
         "Diese Spalten wurden nicht gefunden: {missing}. Gefundene Spalten: {found}"),
+    "Interactive Brokers: {n} '{what}' satırı aktarılmadı (yalnızca hisse/ETF işlemleri, temettüler ve para "
+    "giriş/çıkışları aktarılır).": E(
+        "Interactive Brokers: {n} '{what}' row(s) not imported (only stock/ETF trades, dividends and "
+        "deposits/withdrawals are imported).",
+        "Interactive Brokers: {n} '{what}'-Zeile(n) nicht importiert (nur Aktien-/ETF-Transaktionen, Dividenden "
+        "sowie Ein- und Auszahlungen werden importiert)."),
+    "Interactive Brokers ekstresinde aktarılacak işlem bulunamadı.": E(
+        "No transactions to import were found in the Interactive Brokers statement.",
+        "In der Interactive-Brokers-Abrechnung wurden keine importierbaren Transaktionen gefunden."),
     "tarih": E("date", "Datum"),
     "işlem yönü": E("side", "Richtung"),
     "tutar": E("amount", "Betrag"),

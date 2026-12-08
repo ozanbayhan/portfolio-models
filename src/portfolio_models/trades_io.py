@@ -7,13 +7,18 @@ Aracı kurum ekstreleri farklı sütun adları kullanır; okuyucu yaygın adlar�
     Adet    : adet, miktar, lot, nominal, quantity
     Fiyat   : fiyat, birim fiyat, ortalama fiyat, price
     Tür     : tür, varlık türü (isteğe bağlı; yoksa kullanıcının seçtiği varsayılan tür)
+
+Interactive Brokers etkinlik ekstresi (Activity Statement, CSV) ayrıca tanınır: Trades (hisse/ETF),
+Dividends ve Deposits & Withdrawals bölümleri aktarılır.
 """
 
 from __future__ import annotations
 
 from .i18n import t as T
 
+import csv
 import io
+import re
 
 import pandas as pd
 
@@ -135,9 +140,95 @@ def _kind(v, default: str) -> str:
     return _KIND_ALIASES.get(_norm(v), default)
 
 
+# --- Interactive Brokers etkinlik ekstresi (Activity Statement, CSV) ------------------------
+# Ekstre bölümlere ayrılır; her satır "Bölüm,Header|Data|SubTotal|Total,alanlar..." biçimindedir ve
+# bölümlerin sütun sayısı farklıdır. Alış/satış yönü ayrı bir sütunda değil, Quantity'nin işaretindedir.
+
+_IBKR_STOCKS = "Stocks"
+_IBKR_SYMBOL = re.compile(r"^\s*([A-Za-z0-9.\-]+)\s*\(")  # "AAPL(US0378331005) Cash Dividend ..."
+
+
+def _ibkr_text(data: bytes, filename: str) -> str | None:
+    if filename.lower().endswith((".xlsx", ".xlsm", ".xls")):
+        return None
+    for enc in ("utf-8-sig", "latin-1"):
+        try:
+            text = data.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    head = text[:200_000]
+    if re.search(r"^Trades,Header,|^Dividends,Header,|^Deposits & Withdrawals,Header,", head, re.M) and \
+            re.match(r"^[^,\n]+,Header,", head.lstrip("﻿")):
+        return text
+    return None
+
+
+def _ibkr_num(v) -> float:
+    """IBKR sayıları her zaman İngilizce biçimdedir ('1,000' = bin)."""
+    try:
+        return float(str(v).replace(",", "").strip())
+    except ValueError:
+        return float("nan")
+
+
+def _ibkr_table(text: str) -> tuple[pd.DataFrame, list[str]]:
+    """IBKR ekstresini standart İşlemler sütunlarına çevirir; desteklenmeyen satırları sayıp uyarır."""
+    header: dict[str, list[str]] = {}
+    rows: list[dict] = []
+    skipped: dict[str, int] = {}
+    for rec in csv.reader(io.StringIO(text.lstrip("﻿"))):
+        if len(rec) < 3:
+            continue
+        section, kind, values = rec[0].strip(), rec[1].strip(), rec[2:]
+        if kind == "Header":
+            header[section] = [h.strip() for h in values]
+            continue
+        if kind != "Data" or section not in header:
+            continue  # SubTotal / Total / Notes
+        r = dict(zip(header[section], (v.strip() for v in values)))
+        if section == "Trades":
+            if r.get("DataDiscriminator", "Order") not in ("Order", "Trade"):
+                continue  # ClosedLot vb. ayrıntı satırları
+            category = r.get("Asset Category", "")
+            if category != _IBKR_STOCKS:
+                skipped[category or "?"] = skipped.get(category or "?", 0) + 1
+                continue
+            qty = _ibkr_num(r.get("Quantity"))
+            rows.append({"Tarih": r.get("Date/Time", "")[:10], "İşlem": SIDE_BUY if qty > 0 else SIDE_SELL,
+                         "Tür": KIND_YAHOO, "Sembol": r.get("Symbol", ""), "Adet": abs(qty),
+                         "Fiyat": _ibkr_num(r.get("T. Price")), "Tutar": None})
+        elif section == "Dividends":
+            if r.get("Currency", "").startswith("Total"):
+                continue
+            m = _IBKR_SYMBOL.match(r.get("Description", ""))
+            amount = _ibkr_num(r.get("Amount"))
+            if not m or not amount > 0:  # iptal/düzeltme satırları eksi tutarlıdır
+                skipped["Dividends"] = skipped.get("Dividends", 0) + 1
+                continue
+            rows.append({"Tarih": r.get("Date", ""), "İşlem": SIDE_DIV, "Tür": KIND_YAHOO, "Sembol": m.group(1),
+                         "Adet": None, "Fiyat": None, "Tutar": amount})
+        elif section == "Deposits & Withdrawals":
+            currency = r.get("Currency", "")
+            amount = _ibkr_num(r.get("Amount"))
+            if currency.startswith("Total") or not amount:
+                continue
+            rows.append({"Tarih": r.get("Settle Date", ""), "İşlem": SIDE_DEP if amount > 0 else SIDE_WD,
+                         "Tür": KIND_CASH, "Sembol": currency, "Adet": None, "Fiyat": None, "Tutar": abs(amount)})
+    warnings = [T("Interactive Brokers: {n} '{what}' satırı aktarılmadı (yalnızca hisse/ETF işlemleri, temettüler "
+                  "ve para giriş/çıkışları aktarılır).", n=n, what=what) for what, n in skipped.items()]
+    return pd.DataFrame(rows, columns=["Tarih", "İşlem", "Tür", "Sembol", "Adet", "Fiyat", "Tutar"]), warnings
+
+
 def parse_trades_file(data: bytes, filename: str, default_kind: str = KIND_BIST) -> tuple[list[dict], list[str]]:
     """Dosyayı İşlemler tablosu satırlarına (TXN_COLUMNS) çevirir. Okunamayan satırlar uyarı olarak döner."""
-    raw = _read_table(data, filename)
+    ibkr = _ibkr_text(data, filename)
+    if ibkr is not None:
+        raw, pre_warnings = _ibkr_table(ibkr)
+        if raw.empty:
+            raise ValueError(T("Interactive Brokers ekstresinde aktarılacak işlem bulunamadı."))
+    else:
+        raw, pre_warnings = _read_table(data, filename), []
     raw.columns = [str(c).strip() for c in raw.columns]
     cols = list(raw.columns)
     date_c, side_c = _find(cols, _DATE_KEYS), _find(cols, _SIDE_KEYS)
@@ -155,7 +246,7 @@ def parse_trades_file(data: bytes, filename: str, default_kind: str = KIND_BIST)
 
     dates = _parse_dates(raw[date_c])
     rows: list[dict] = []
-    warnings: list[str] = []
+    warnings: list[str] = list(pre_warnings)
     def cell(col, i):
         return None if col is None else raw[col].iloc[i]
 
