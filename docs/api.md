@@ -49,7 +49,7 @@ The same calculations as the web app's **📊 Model analysis** page, for any sym
 
 ```json
 {"bist_symbols": ["THYAO", "ASELS"], "symbols": ["VOO", "GLD"], "start": "2023-01-01", "end": null,
- "models": ["hrp", "min_variance"], "max_weight_pct": 40}
+ "models": ["hrp", "min_variance"], "max_weight_pct": 40, "currency": "TRY"}
 ```
 
 | Endpoint | Returns |
@@ -58,6 +58,30 @@ The same calculations as the web app's **📊 Model analysis** page, for any sym
 | `POST /api/lab/optimize` | Weights of each model, efficient frontier, model and asset risk/return points, risk contributions, weight metrics, comments; normalised prices and correlation |
 | `POST /api/lab/backtest` | Walk-forward backtest (`train` 63–756, `test` 5–126 trading days): summary, cumulative return and drawdown series, comment |
 | `POST /api/lab/black-litterman` | Max-Sharpe weights without and with your `views` (`absolute` / `relative`, annual %) and `tau` |
+
+`currency` is optional: `TRY`, `USD` or `EUR`. When omitted or null, assets sharing one native currency
+keep their original prices; mixed currencies are converted to TRY. BIST and TEFAS prices are TRY;
+Yahoo currencies are detected, including British pence. Conversion uses daily FX rates, forward-filled
+on asset dates. Missing required FX data returns HTTP 400.
+
+All three calculation endpoints include top-level `meta` alongside their existing fields:
+
+```json
+{"currency": "TRY", "asset_currencies": {"VOO": "USD", "URA (TEFAS)": "TRY"},
+ "window": {"start": "2024-12-11", "end": "2026-12-23", "requested_start": "2023-12-23",
+            "limited_by": ["URA (TEFAS)"]}}
+```
+
+`window` describes the effective price window after aligning all assets. `limited_by` lists display labels
+of assets whose first price sets the common start; it is empty when that start is within seven calendar
+days of `requested_start`. FX series are never included as portfolio assets. Cache entries include `currency`.
+
+**TEFAS funds.** TEFAS does not allow automated downloads, so fund prices come from a file the user downloads from
+TEFAS (Excel or CSV with date, price and, optionally, fund-code columns). `POST /api/lab/fund-file` with
+`{"filename": "tefas.xlsx", "data": "<base64>", "code": "TTE"}` (`code` only when the file has no code column) returns
+`{"funds": {"TTE": {"2025-01-02": 1.23, …}}, "summary": […], "warnings": […]}`; nothing is stored. Pass that `funds`
+object to any of the POST endpoints above (at most 15 funds; they count toward the asset limit, and funds-only
+requests work). A fund appears as asset `TTE.TEFAS` with label `TTE (TEFAS)`, so it never clashes with a Yahoo symbol.
 
 At most 25 symbols. Heavy jobs run two at a time (`PM_LAB_CONCURRENCY`); others wait up to 30 s, then get `503`.
 Results are cached per input for the day. A backtest of all 24 models can take one to two minutes.

@@ -5,6 +5,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.4] — 2026-12-23
+
+### Added
+- **TEFAS funds in the optimiser.** Upload a fund price file downloaded from TEFAS (Excel/CSV, several funds per
+  file) and optimise, backtest or run Black-Litterman with funds next to BIST, US/global symbols, gold and crypto —
+  on the website's Optimizer and in the Streamlit Model analysis page. New `POST /api/lab/fund-file`; the lab
+  endpoints accept a `funds` field (up to 15 funds). Files are not stored.
+- **One currency in the optimiser.** Lab requests take `currency` (`TRY`/`USD`/`EUR`; automatic when omitted: no
+  conversion if all assets share a currency, otherwise TRY). Prices are converted with daily Yahoo FX rates before
+  any statistics are computed, so TL and USD assets are no longer mixed.
+- Lab responses include `meta`: the currency used, each asset's native currency, and the effective data window with
+  the assets that set its start (e.g. a young fund).
+
+### Fixed
+- TEFAS Excel/CSV exports start with a "Rapor Bilgileri" block; the fund file reader now finds the real
+  Tarih/Fiyat header and skips pre-launch zero prices.
+- Lab error messages ("at most … funds/symbols", invalid fund history, start date) are translated (TR/EN/DE).
+
 ## [0.7.3] — 2026-11-29
 
 ### Fixed
@@ -146,7 +164,8 @@ All notable changes to this project are documented here. The format follows
 - 24 portfolio models on skfolio, Riskfolio-Lib and PyPortfolioOpt behind one interface.
 - Walk-forward backtests, CLI (`list`, `weights`, `backtest`), Streamlit UI, CI.
 
-[Unreleased]: https://github.com/ozanbayhan/portfolio-models/compare/v0.7.3...HEAD
+[Unreleased]: https://github.com/ozanbayhan/portfolio-models/compare/v0.7.4...HEAD
+[0.7.4]: https://github.com/ozanbayhan/portfolio-models/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/ozanbayhan/portfolio-models/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/ozanbayhan/portfolio-models/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/ozanbayhan/portfolio-models/compare/v0.7.0...v0.7.1

@@ -4,8 +4,8 @@ title: "Portfolio Models: self-hostable portfolio optimisation and tracking"
 authors:
   - family-names: Bayhan
     given-names: Ozan
-version: 0.7.3
-date-released: 2026-11-29
+version: 0.7.4
+date-released: 2026-12-23
 license: MIT
 repository-code: "https://github.com/ozanbayhan/portfolio-models"
 url: "https://ozanbayhan.github.io/portfolio-models"

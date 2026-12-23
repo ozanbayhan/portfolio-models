@@ -13,6 +13,7 @@ Tüm oranlar 0–1 kesir; seriler ``[["YYYY-MM-DD", değer], …]``.
 from __future__ import annotations
 
 import math
+import re
 import warnings
 
 import numpy as np
@@ -21,12 +22,16 @@ import pandas as pd
 from . import charts, insights, model_guide
 from .backtest import backtest, fit_weights, summarize
 from .data import bist, load_prices, to_returns
+from .holdings import _fx_series, fx_ticker, native_currency
 from .i18n import t as T
 from .models import MODELS, supports_max_weight
 
 TRADING_DAYS = 252
 DEFAULT_MODELS = ["equal_weighted", "inverse_volatility", "min_variance", "max_sharpe", "risk_parity", "hrp", "min_cvar"]
 MAX_SYMBOLS = 25
+MAX_FUNDS = 15
+MAX_FUND_POINTS = 6000
+FUND_SUFFIX = ".TEFAS"
 SUMMARY_KEYS = {"Yıllık getiri": "annual_return", "Yıllık volatilite": "annual_volatility", "Sharpe": "sharpe",
                 "Sortino": "sortino", "Maks. düşüş": "max_drawdown", "CVaR %95": "cvar95"}
 
@@ -45,33 +50,157 @@ def _points(s: pd.Series, every: int = 1) -> list[list]:
 
 
 def label(ticker: str) -> str:
-    """Ekranda: BIST hisselerinde .IS eki olmadan."""
+    """Ekranda: BIST hisselerinde .IS eki olmadan; TEFAS fonlarında "TTE (TEFAS)"."""
+    if ticker.endswith(FUND_SUFFIX):
+        return f"{ticker[:-len(FUND_SUFFIX)]} (TEFAS)"
     return ticker[:-3] if ticker.endswith(".IS") else ticker
 
 
 # --- Veri ------------------------------------------------------------------------------------------------
 
 
-def tickers_from(symbols: list[str] | None, bist_symbols: list[str] | None) -> list[str]:
+def tickers_from(symbols: list[str] | None, bist_symbols: list[str] | None, extra: int = 0) -> list[str]:
+    """Yahoo sembolleri; `extra` aynı hesaba katılacak TEFAS fonu sayısı (en az 2, en çok MAX_SYMBOLS varlık)."""
     out = list(dict.fromkeys(bist(*[s.strip() for s in bist_symbols or [] if s.strip()])
                              + [s.strip() for s in symbols or [] if s.strip()]))
-    if len(out) < 2:
+    if len(out) + extra < 2:
         raise ValueError(T("En az 2 sembol girin."))
-    if len(out) > MAX_SYMBOLS:
-        raise ValueError(f"At most {MAX_SYMBOLS} symbols.")
+    if len(out) + extra > MAX_SYMBOLS:
+        raise ValueError(T("En fazla {n} sembol girin.", n=MAX_SYMBOLS))
     return out
 
 
-def load(symbols, bist_symbols, start: str, end: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
-    """(fiyatlar, günlük getiriler, bulunamayan semboller)."""
-    tickers = tickers_from(symbols, bist_symbols)
+def funds_frame(funds: dict | None) -> pd.DataFrame:
+    """Kullanıcının yüklediği TEFAS fiyatları {"TTE": {"2025-01-02": 1.23, …}} → fiyat tablosu.
+
+    Sütun adları "TTE.TEFAS": aynı kodlu bir Yahoo sembolüyle (ör. TotalEnergies TTE) karışmasın.
+    """
+    if not funds:
+        return pd.DataFrame()
+    if not isinstance(funds, dict) or len(funds) > MAX_FUNDS:
+        raise ValueError(T("En fazla {n} fon girin.", n=MAX_FUNDS))
+    cols = {}
+    for code, hist in funds.items():
+        code = str(code).strip().upper()
+        if not re.fullmatch(r"[A-Z0-9]{2,8}", code) or not isinstance(hist, dict) or len(hist) > MAX_FUND_POINTS:
+            raise ValueError(T("Geçersiz fon fiyat geçmişi: {code}", code=repr(code)))
+        try:
+            s = pd.Series({pd.Timestamp(str(d)[:10]): float(v) for d, v in hist.items()}).sort_index()
+        except (TypeError, ValueError):
+            raise ValueError(T("Geçersiz fon fiyat geçmişi: {code}", code=repr(code))) from None
+        s = s[~s.index.duplicated(keep="last")]
+        s = s[np.isfinite(s) & (s > 0)]
+        if len(s) < 30:
+            raise ValueError(T("{code}: en az 30 günlük fiyat gerekli.", code=code))
+        cols[code + FUND_SUFFIX] = s
+    return pd.DataFrame(cols).sort_index()
+
+
+def merge_funds(prices: pd.DataFrame, fund_prices: pd.DataFrame) -> pd.DataFrame:
+    """İndirilen fiyatlarla fon fiyatlarını birleştirir; tatil farklarını bir önceki fiyatla doldurur."""
+    if fund_prices.empty:
+        return prices
+    if prices.empty:
+        return fund_prices.ffill().dropna()
+    idx = prices.index.tz_localize(None) if getattr(prices.index, "tz", None) is not None else prices.index
+    prices = prices.set_axis(pd.DatetimeIndex(idx).normalize())
+    return prices.join(fund_prices, how="outer").sort_index().ffill().dropna()
+
+
+def load(symbols, bist_symbols, start: str, end: str | None = None,
+         funds: dict | None = None, *, currency: str | None = None
+         ) -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
+    """(fiyatlar, günlük getiriler, bulunamayan semboller); eski çağrılarla uyumlu."""
+    prices, returns, missing, _ = load_with_meta(symbols, bist_symbols, start, end, funds, currency=currency)
+    return prices, returns, missing
+
+
+def load_with_meta(symbols, bist_symbols, start: str, end: str | None = None,
+                   funds: dict | None = None, *, currency: str | None = None
+                   ) -> tuple[pd.DataFrame, pd.DataFrame, list[str], dict]:
+    """Tek para biriminde fiyatlar ve ortak veri penceresinin kaynağı."""
+    if currency is not None and currency not in ("TRY", "USD", "EUR"):
+        raise ValueError(T("Para birimi TRY, USD veya EUR olmalıdır."))
+    fund_px = funds_frame(funds)
+    tickers = tickers_from(symbols, bist_symbols, extra=fund_px.shape[1])
     if pd.Timestamp(start) < pd.Timestamp("2000-01-01"):
-        raise ValueError("start must be 2000-01-01 or later.")
-    prices = load_prices(tickers, start=start, end=end)
+        raise ValueError(T("Başlangıç tarihi 2000-01-01 veya sonrası olmalıdır."))
+
+    def dated(frame):
+        frame = frame.copy()
+        frame.index = pd.DatetimeIndex(frame.index).tz_localize(None).normalize()
+        frame = frame.sort_index().loc[pd.Timestamp(start):end]
+        return frame
+
+    raw = dated(load_prices(tickers, start=start, end=end, clean=False)) if tickers else pd.DataFrame()
+    raw = raw.dropna(axis=1, how="all")
+    missing = sorted(set(tickers) - set(raw.columns))
+    # Ortak pencereye kırpmadan önce her varlığın ilk geçerli gününü sakla.
+    series = {a: raw[a].dropna() for a in raw}
+    series.update({a: s.dropna() for a, s in dated(fund_px).items()})
+    currencies = {a: native_currency(a) for a in series}
+    native = set(currencies.values())
+    target = currency or (next(iter(native)) if len(native) == 1 else "TRY")
+    if any(c != target for c in native):
+        needed = {fx_ticker("GBP" if c == "GBp" else c) for c in native | {target} if c != "TRY"}
+        # Kur serisi birkaç gün önceden başlar: başlangıç günü kur piyasasında tatilse önceki kur kullanılır.
+        fx_start = f"{pd.Timestamp(start) - pd.Timedelta(days=10):%Y-%m-%d}"
+        fx = load_prices(sorted(needed), start=fx_start, end=end, clean=False) if needed else pd.DataFrame()
+        if not fx.empty:
+            fx.index = pd.DatetimeIndex(fx.index).tz_localize(None).normalize()
+            fx = fx.sort_index()
+
+        def rate(cur, index):
+            col = fx_ticker("GBP" if cur == "GBp" else cur)
+            if cur == "TRY":
+                return pd.Series(1.0, index=index)
+            if col not in fx or fx[col].dropna().empty:
+                raise ValueError(T("{currency}/TRY kuru bulunamadı.", currency=cur))
+            s = _fx_series(fx, cur).where(lambda x: np.isfinite(x) & (x > 0))
+            aligned = s.reindex(s.index.union(index)).sort_index().ffill().reindex(index)
+            if aligned.isna().any():
+                raise ValueError(T("{currency}/TRY kuru bulunamadı.", currency=cur))
+            return aligned
+
+        series = {a: s * rate(currencies[a], s.index) / rate(target, s.index) for a, s in series.items()}
+    first = {a: s.first_valid_index() for a, s in series.items()}
+    prices = pd.DataFrame(series).sort_index().ffill().dropna()
     if prices.shape[1] < 2 or len(prices) < 30:
         raise ValueError(T("Bu ayarlar için veri kısa; başlangıç tarihini geriye alın veya eğitim penceresini küçültün."))
-    missing = sorted(set(tickers) - set(prices.columns))
-    return prices, to_returns(prices), missing
+    effective = prices.index[0]
+    limited = ([label(a) for a, d in first.items() if d == effective]
+               if (effective - pd.Timestamp(start)).days > 7 else [])
+    meta = {"currency": target, "asset_currencies": {label(a): c for a, c in currencies.items()},
+            "window": {"start": effective.strftime("%Y-%m-%d"), "end": prices.index[-1].strftime("%Y-%m-%d"),
+                       "requested_start": pd.Timestamp(start).strftime("%Y-%m-%d"), "limited_by": limited}}
+    return prices, to_returns(prices), missing, meta
+
+
+def read_fund_file(data: bytes, filename: str, code: str | None = None) -> dict:
+    """TEFAS'tan indirilen Excel/CSV → {"funds": {kod: {tarih: fiyat}}, "summary": […], "warnings": […]}."""
+    import io
+    import zipfile
+
+    from .fund_prices import merge_history, parse_fund_file
+
+    if filename.lower().endswith((".xlsx", ".xlsm")):
+        try:  # sıkıştırma bombasına karşı: açılmış boyut sınırı
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                if sum(i.file_size for i in z.infolist()) > 40_000_000:
+                    raise ValueError("File too large.")
+        except zipfile.BadZipFile:
+            raise ValueError(T("Dosya okunamadı.")) from None
+    if code is not None and not re.fullmatch(r"[A-Z0-9]{2,8}", code.strip().upper()):
+        raise ValueError(f"Invalid fund code: {code!r}")
+    df, warns = parse_fund_file(data, filename, default_code=code.strip().upper() if code else None)
+    funds = merge_history({}, df)
+    if not funds:
+        raise ValueError(T("Dosyada fiyat bulunamadı."))
+    if len(funds) > MAX_FUNDS:
+        raise ValueError(T("Bir dosyada en fazla {n} fon olabilir.", n=MAX_FUNDS))
+    funds = {code: dict(sorted(h.items())[-MAX_FUND_POINTS:]) for code, h in funds.items()}
+    summary = [{"code": code, "first": min(h), "last": max(h), "points": len(h)} for code, h in sorted(funds.items())]
+    return {"funds": funds, "summary": summary, "warnings": warns}
 
 
 def check_models(models: list[str] | None) -> list[str]:

@@ -105,6 +105,18 @@ CATALOG: dict[str, dict[str, str]] = {
     "Sol panelden bir CSV dosyası yükleyin.": E("Upload a CSV file in the left panel.",
                                                 "Laden Sie links eine CSV-Datei hoch."),
     "En az 2 sembol girin.": E("Enter at least 2 symbols.", "Geben Sie mindestens 2 Symbole ein."),
+    "Dosya okunamadı.": E("Could not read the file.", "Datei konnte nicht gelesen werden."),
+    "TEFAS fonları (isteğe bağlı)": E("TEFAS funds (optional)", "TEFAS-Fonds (optional)"),
+    "tefas.gov.tr'de fonun sayfasını açın (Fon Detaylı Analiz). Fon Fiyat Grafiği'nde Tablo ve 5 Yıllık'ı seçip "
+    "Excel'e basın, ardından fon kodunu yazıp dosyayı yükleyin.": E(
+        "On tefas.gov.tr, open the fund's page (Fon Detaylı Analiz). In Fon Fiyat Grafiği, choose Tablo and 5 Yıllık "
+        "and click Excel, then type the fund code and upload the file.",
+        "Öffnen Sie auf tefas.gov.tr die Seite des Fonds (Fon Detaylı Analiz). Wählen Sie im Fon Fiyat Grafiği "
+        "„Tablo“ und „5 Yıllık“, klicken Sie auf „Excel“, geben Sie dann den Fondscode ein und laden Sie die Datei hoch."),
+    "Fon kodu (dosyada yoksa)": E("Fund code (if not in the file)", "Fondscode (falls nicht in der Datei)"),
+    "Dosyada fiyat bulunamadı.": E("No prices found in the file.", "In der Datei wurden keine Preise gefunden."),
+    "{code}: en az 30 günlük fiyat gerekli.": E("{code}: at least 30 days of prices are needed.",
+                                                 "{code}: Es werden Preise für mindestens 30 Tage benötigt."),
     "Fiyatlar indiriliyor…": E("Downloading prices…", "Kurse werden geladen…"),
     "Veri yüklenemedi: {err}": E("Could not load data: {err}", "Daten konnten nicht geladen werden: {err}"),
     "En az bir model seçin.": E("Select at least one model.", "Wählen Sie mindestens ein Modell."),
@@ -869,4 +881,12 @@ CATALOG: dict[str, dict[str, str]] = {
     'Tek fonla': E('All-in-one fund', 'Ein-Fonds-Lösung'),
     "Otomatik (Türkiye: BIST100, diğerleri: MSCI ACWI)": E("Automatic (Turkey: BIST100, others: MSCI ACWI)",
         "Automatisch (Türkei: BIST100, sonst: MSCI ACWI)"),
+    "En fazla {n} sembol girin.": E("At most {n} symbols.", "Höchstens {n} Symbole."),
+    "En fazla {n} fon girin.": E("At most {n} funds.", "Höchstens {n} Fonds."),
+    "Bir dosyada en fazla {n} fon olabilir.": E("At most {n} funds in one file.", "Höchstens {n} Fonds pro Datei."),
+    "Geçersiz fon fiyat geçmişi: {code}": E("Invalid fund price history: {code}", "Ungültiger Fondskursverlauf: {code}"),
+    "Başlangıç tarihi 2000-01-01 veya sonrası olmalıdır.": E("start must be 2000-01-01 or later.",
+        "Das Startdatum muss der 2000-01-01 oder später sein."),
+    "Para birimi TRY, USD veya EUR olmalıdır.": E("Currency must be TRY, USD or EUR.", "Die Währung muss TRY, USD oder EUR sein."),
+    "{currency}/TRY kuru bulunamadı.": E("{currency}/TRY exchange rate not found.", "Wechselkurs {currency}/TRY nicht gefunden."),
 }

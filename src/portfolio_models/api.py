@@ -559,6 +559,7 @@ LAB_WAIT = 30  # sn: boş hesap yuvası beklenir, sonra 503
 _lab_cache: dict[str, Any] = {}
 _lab_lock = threading.Lock()
 LAB_CACHE_SIZE = 64
+LAB_MAX_BODY = 1_500_000
 
 
 def _lab_cached(key: str, fn):
@@ -579,15 +580,19 @@ def _lab_inputs(body: dict):
 
     start = body.get("start") or f"{pd.Timestamp(date.today()) - pd.DateOffset(years=3):%Y-%m-%d}"
     end = body.get("end") or None
-    key = json.dumps([sorted(body.get("symbols") or []), sorted(body.get("bist_symbols") or []), start, end,
-                      f"{date.today()}"])
-    prices, returns, missing = _lab_cached("data:" + key, lambda: lab.load(body.get("symbols"), body.get("bist_symbols"),
-                                                                           start, end))
+    funds = body.get("funds") or None
+    currency = body.get("currency")
+    key = json.dumps([sorted(body.get("symbols") or []), sorted(body.get("bist_symbols") or []), start, end, currency,
+                      f"{date.today()}", hashlib.sha256(json.dumps(funds, sort_keys=True, default=str).encode())
+                      .hexdigest() if funds else None])
+    prices, returns, missing, meta = _lab_cached(
+        "data:" + key, lambda: lab.load_with_meta(body.get("symbols"), body.get("bist_symbols"),
+                                                 start, end, funds=funds, currency=currency))
     mw = body.get("max_weight_pct")
     max_weight = None if mw in (None, "", 100) else float(mw) / 100
     if max_weight is not None and not 0.05 <= max_weight <= 1:
         raise ApiError(400, "max_weight_pct must be between 5 and 100.")
-    return prices, returns, missing, max_weight
+    return prices, returns, missing, max_weight, meta
 
 
 def lab_models(body: dict) -> dict:
@@ -597,29 +602,53 @@ def lab_models(body: dict) -> dict:
             "metrics_guide": model_guide.metrics_markdown()}
 
 
+def lab_fund_file(body: dict) -> dict:
+    """TEFAS'tan indirilen fiyat dosyasını okur (base64). Dosya saklanmaz; fiyatlar istemciye döner."""
+    import base64
+    import binascii
+
+    from . import lab
+
+    name = str(body.get("filename") or "")
+    if not name.lower().endswith((".xlsx", ".xlsm", ".csv", ".txt")):
+        raise ApiError(400, "Upload an .xlsx or .csv file.")
+    try:
+        data = base64.b64decode(str(body.get("data") or ""), validate=True)
+    except (binascii.Error, ValueError):
+        raise ApiError(400, "data must be base64.") from None
+    if not data:
+        raise ApiError(400, "Empty file.")
+    try:
+        return lab.read_fund_file(data, name, code=str(body["code"]) if body.get("code") else None)
+    except ValueError as e:
+        raise ApiError(400, str(e)) from None
+    except Exception:  # noqa: BLE001
+        raise ApiError(400, T("Dosya okunamadı.")) from None
+
+
 def lab_optimize(body: dict) -> dict:
     from . import lab
 
-    prices, returns, missing, max_weight = _lab_inputs(body)
+    prices, returns, missing, max_weight, meta = _lab_inputs(body)
     models = lab.check_models(body.get("models"))
-    return {"missing_symbols": missing, "data": lab.data_view(prices, returns),
+    return {"meta": meta, "missing_symbols": missing, "data": lab.data_view(prices, returns),
             "result": lab.optimize(returns, models, max_weight)}
 
 
 def lab_backtest(body: dict) -> dict:
     from . import lab
 
-    _, returns, missing, max_weight = _lab_inputs(body)
+    _, returns, missing, max_weight, meta = _lab_inputs(body)
     models = lab.check_models(body.get("models"))
-    return {"missing_symbols": missing, "result": lab.run_backtest(returns, models, int(body.get("train", 252)),
+    return {"meta": meta, "missing_symbols": missing, "result": lab.run_backtest(returns, models, int(body.get("train", 252)),
                                                                    int(body.get("test", 21)), max_weight)}
 
 
 def lab_black_litterman(body: dict) -> dict:
     from . import lab
 
-    _, returns, missing, _ = _lab_inputs(body)
-    return {"missing_symbols": missing,
+    _, returns, missing, _, meta = _lab_inputs(body)
+    return {"meta": meta, "missing_symbols": missing,
             "result": lab.black_litterman(returns, body.get("views") or [], float(body.get("tau", 0.05)))}
 
 
@@ -707,7 +736,7 @@ def create_app(archive: Archive | None = None, background: bool = True):
             lang = lang if lang in ("tr", "en", "de") else "tr"
             if request.method == "POST":
                 raw = await request.body()
-                if len(raw) > 20_000:
+                if len(raw) > LAB_MAX_BODY:  # yüklenen fon dosyası / fon fiyatları için geniş
                     return JSONResponse({"error": "Request too large."}, status_code=413)
                 try:
                     body = json.loads(raw or b"{}")
@@ -719,7 +748,8 @@ def create_app(archive: Archive | None = None, background: bool = True):
 
             def work():
                 set_lang(lang)
-                key = f"{fn.__name__}:{lang}:" + json.dumps(body, sort_keys=True, default=str) + f":{date.today()}"
+                key = f"{fn.__name__}:{lang}:" + hashlib.sha256(
+                    json.dumps(body, sort_keys=True, default=str).encode()).hexdigest() + f":{date.today()}"
                 if not heavy:
                     return _lab_cached(key, lambda: clean(fn(body)))
                 with _lab_lock:
@@ -902,7 +932,7 @@ def create_app(archive: Archive | None = None, background: bool = True):
             "docs": "https://ozanbayhan.github.io/portfolio-models/api/",
             "endpoints": ["/api/health", "/api/meta", "/api/portfolios", "/api/leaderboard",
                           "/api/portfolios/{slug}", "/api/portfolios/{slug}/analysis", "/api/analysis",
-                          "/api/lab/models", "POST /api/lab/optimize", "POST /api/lab/backtest",
+                          "/api/lab/models", "POST /api/lab/optimize", "POST /api/lab/fund-file", "POST /api/lab/backtest",
                           "POST /api/lab/black-litterman", "/api/compare?slugs=a,b"],
         })
 
@@ -916,6 +946,7 @@ def create_app(archive: Archive | None = None, background: bool = True):
         Route("/api/analysis", endpoint(analysis_overview)),
         Route("/api/lab/models", lab_endpoint(lab_models, heavy=False)),
         Route("/api/lab/optimize", lab_endpoint(lab_optimize), methods=["POST"]),
+        Route("/api/lab/fund-file", lab_endpoint(lab_fund_file, heavy=False), methods=["POST"]),
         Route("/api/lab/backtest", lab_endpoint(lab_backtest), methods=["POST"]),
         Route("/api/lab/black-litterman", lab_endpoint(lab_black_litterman), methods=["POST"]),
         Route("/api/auth/google", account(login, write=True, need_user=False), methods=["POST"]),

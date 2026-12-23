@@ -38,6 +38,7 @@ def _reload_own_modules_if_changed() -> None:
                  "portfolio_models.backtest", "portfolio_models.store", "portfolio_models.fund_prices",
                  "portfolio_models.holdings", "portfolio_models.trades_io", "portfolio_models.benchmarks",
                  "portfolio_models.model_guide", "portfolio_models.report", "portfolio_models.insights",
+                 "portfolio_models.charts", "portfolio_models.lab",
                  "portfolio_models", "portfolio_models.web.ui", "portfolio_models.web.holdings_page"):
         if name in sys.modules:
             importlib.reload(sys.modules[name])
@@ -50,7 +51,7 @@ from skfolio import RiskMeasure
 from skfolio.optimization import MeanRisk, ObjectiveFunction
 from skfolio.prior import BlackLitterman
 
-from portfolio_models import backtest, bist, charts, fit_weights, insights, list_models, model_guide, store, summarize, to_returns
+from portfolio_models import backtest, bist, charts, fit_weights, insights, lab, list_models, model_guide, store, summarize, to_returns
 from portfolio_models.models import supports_max_weight
 from portfolio_models.web import ui
 from portfolio_models.data import clean_prices, load_prices
@@ -471,6 +472,11 @@ def analysis_page() -> None:
                                       help=t("Borsa İstanbul kodları, boşlukla ayırın (THYAO, ASELS, BIMAS…); .IS eki otomatik eklenir."))
             other_text = st.text_input(t("ABD/global hisse, ETF, kripto…"), key="other_text",
                                        help=t("Yahoo Finance sembolleri: hisse ve ETF (AAPL, VOO, QQQ, IWDA.AS), altın GC=F, döviz USDTRY=X, kripto BTC-USD…"))
+            fund_file = st.file_uploader(
+                t("TEFAS fonları (isteğe bağlı)"), type=["xlsx", "xlsm", "csv"], key="fund_file",
+                help=t("tefas.gov.tr'de fonun sayfasını açın (Fon Detaylı Analiz). Fon Fiyat Grafiği'nde Tablo ve "
+                       "5 Yıllık'ı seçip Excel'e basın, ardından fon kodunu yazıp dosyayı yükleyin."))
+            fund_code = st.text_input(t("Fon kodu (dosyada yoksa)"), key="fund_code", max_chars=8)
             c1, c2 = st.columns(2)
             start = c1.date_input(t("Başlangıç"), key="start", min_value=date(2000, 1, 1))
             end = c2.date_input(t("Bitiş"), key="end")
@@ -513,11 +519,21 @@ def analysis_page() -> None:
             prices = read_uploaded(uploaded.getvalue())
         else:
             tickers = bist(*bist_text.split()) + other_text.split()
-            if len(tickers) < 2:
+            fund_px = pd.DataFrame()
+            if fund_file is not None:
+                funds = lab.read_fund_file(fund_file.getvalue(), fund_file.name, code=fund_code.strip() or None)
+                for w in funds["warnings"]:
+                    st.caption(w)
+                fund_px = lab.funds_frame(funds["funds"])
+                fund_px = fund_px[(fund_px.index >= pd.Timestamp(start)) & (fund_px.index <= pd.Timestamp(end))]
+            if len(tickers) + fund_px.shape[1] < 2:
                 st.warning(t("En az 2 sembol girin."))
                 st.stop()
-            with st.spinner(t("Fiyatlar indiriliyor…")):
-                prices = cached_prices(tuple(tickers), str(start), str(end))
+            prices = pd.DataFrame()
+            if tickers:
+                with st.spinner(t("Fiyatlar indiriliyor…")):
+                    prices = cached_prices(tuple(tickers), str(start), str(end))
+            prices = lab.merge_funds(prices, fund_px)
     except Exception as exc:  # noqa: BLE001
         st.error(t("Veri yüklenemedi: {err}", err=exc))
         st.stop()

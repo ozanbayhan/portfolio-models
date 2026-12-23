@@ -77,9 +77,23 @@ def _parse_dates(col: pd.Series) -> pd.Series:
     return out.dt.normalize()
 
 
+def _is_header(cells) -> bool:
+    """Satırda hem tarih hem fiyat başlığı varsa tablo başlığıdır."""
+    cols = [str(c).strip() for c in cells if c is not None and str(c).strip() and str(c) != "nan"]
+    return bool(_find(cols, _DATE_KEYS) and _find(cols, _PRICE_KEYS))
+
+
 def _read_table(data: bytes, filename: str) -> pd.DataFrame:
+    """Tabloyu okur. TEFAS dışa aktarımlarının başındaki 'Rapor Bilgileri' bloğunu atlar:
+    başlık, ilk 30 satırda tarih ve fiyat sütunlarını birlikte içeren ilk satırdır."""
     name = filename.lower()
     if name.endswith((".xlsx", ".xlsm", ".xls")):
+        raw = pd.read_excel(io.BytesIO(data), dtype=object, header=None)
+        for i in range(min(30, len(raw))):
+            if _is_header(raw.iloc[i].tolist()):
+                body = raw.iloc[i + 1:].reset_index(drop=True)
+                body.columns = [str(c).strip() for c in raw.iloc[i].tolist()]
+                return body.dropna(how="all")
         return pd.read_excel(io.BytesIO(data), dtype=object)
     for enc in ("utf-8-sig", "cp1254", "latin-1"):
         try:
@@ -89,9 +103,18 @@ def _read_table(data: bytes, filename: str) -> pd.DataFrame:
             continue
     else:
         raise ValueError(T("Dosyanın karakter kodlaması okunamadı."))
-    first = text.splitlines()[0] if text else ""
-    sep = ";" if first.count(";") > first.count(",") else ("\t" if "\t" in first else ",")
-    return pd.read_csv(io.StringIO(text), sep=sep, dtype=str)
+    lines = text.splitlines()
+
+    def sep_of(line: str) -> str:
+        return ";" if line.count(";") > line.count(",") else ("\t" if "\t" in line else ",")
+
+    start = 0
+    for i, line in enumerate(lines[:30]):
+        if _is_header(line.split(sep_of(line))):
+            start = i
+            break
+    first = lines[start] if lines else ""
+    return pd.read_csv(io.StringIO("\n".join(lines[start:])), sep=sep_of(first), dtype=str)
 
 
 def parse_fund_file(data: bytes, filename: str, default_code: str | None = None) -> tuple[pd.DataFrame, list[str]]:

@@ -16,6 +16,7 @@ from .i18n import t as T
 import math
 from dataclasses import dataclass
 from datetime import date, timedelta
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -522,6 +523,29 @@ def _currency_guess(ticker: str) -> str:
     return "USD"
 
 
+@lru_cache(maxsize=512)
+def _yahoo_currency(ticker: str) -> str | None:
+    import yfinance as yf
+
+    return yf.Ticker(ticker).fast_info["currency"]
+
+
+def native_currency(ticker: str) -> str:
+    """Yahoo para birimi; BIST ve yüklenen TEFAS fiyatları TL'dir. GBp peni olarak korunur.
+
+    Yalnızca başarılı Yahoo cevapları önbelleğe alınır; bağlantı hatasındaki tahmin kalıcı olmaz.
+    """
+    if ticker.endswith((".IS", ".TEFAS")):
+        return "TRY"
+    try:
+        return _yahoo_currency(ticker) or _currency_guess(ticker)
+    except Exception:  # noqa: BLE001
+        return _currency_guess(ticker)
+
+
+native_currency.cache_clear = _yahoo_currency.cache_clear  # type: ignore[attr-defined]
+
+
 def fetch_market_data(positions: list[Position], years: int = 3) -> tuple[pd.DataFrame, dict[str, str]]:
     """Gerekli tüm sembollerin ve döviz kurlarının kapanış fiyatlarını indirir.
 
@@ -535,10 +559,7 @@ def fetch_market_data(positions: list[Position], years: int = 3) -> tuple[pd.Dat
         if t.endswith("=X"):
             currencies[t] = "TRY" if t.endswith("TRY=X") else _currency_guess(t)
             continue
-        try:
-            currencies[t] = yf.Ticker(t).fast_info["currency"] or _currency_guess(t)
-        except Exception:  # noqa: BLE001
-            currencies[t] = _currency_guess(t)
+        currencies[t] = native_currency(t)
 
     fx_needed = {fx_ticker(c.upper() if c != "GBp" else "GBP") for c in currencies.values() if c not in ("TRY",)}
     all_tickers = list(dict.fromkeys(tickers + sorted(fx_needed)))
