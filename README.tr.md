@@ -43,7 +43,7 @@ ağırlıklı (TWR) getiri, BIST100, dolar ve altına karşı enflasyondan arın
 - 🎯 **Kendi görüşlerinizle Black-Litterman**
 - 🔒 **Tek varlık üst sınırı** (ör. en fazla %25)
 - 💼 **Portföy takibi** — pozisyonlar, alım/satım, temettü, para yatırma/çekme, ortalama maliyet, gerçekleşen ve açık K/Z
-- 📥 **Aracı kurum ekstresi içe aktarma** — Türkçe, İngilizce ve Almanca sütun adlarını tanır, tekrarları atlar
+- 📥 **Aracı kurum ekstresi içe aktarma** — Türkçe, İngilizce ve Almanca sütun adlarını ve Interactive Brokers etkinlik ekstrelerini tanır, tekrarları atlar
 - 🏦 **TEFAS fonları** — TEFAS'tan indirilen CSV/Excel ya da elle girilen fiyat geçmişi
 - ⚖️ **Yeniden dengeleme önerisi** — adet adet alım/satım, BIST için tam adet, nakdi eksiye düşürmeden
 - 📊 **Benchmark ve enflasyon** — TL, dolar ya da euro bazında BIST100, S&P 500, DAX, altın; Türkiye, ABD ya da Almanya TÜFE'si (TCMB EVDS, FRED/BLS, Bundesbank; yedek olarak OECD); nominal ve reel getiri

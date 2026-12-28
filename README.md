@@ -86,7 +86,7 @@ Everything is MIT-licensed and self-hostable ([`deploy/archive/`](deploy/archive
 | 🎯 **Black-Litterman with your views** | Enter absolute or relative views and see exactly how they move the weights |
 | 🔒 **Weight limits** | Cap any single asset (e.g. max 25%) across all models that support constraints |
 | 💼 **Portfolio tracker** | BIST stocks & ETFs, US/global stocks & ETFs, TEFAS funds, gold, crypto, cash — positions, dated buy/sell, dividends, deposits/withdrawals, average cost, realised & open P/L |
-| 📥 **Broker statement import** | CSV/Excel import that recognises Turkish, English and German column names and values; duplicate-safe |
+| 📥 **Broker statement import** | CSV/Excel import that recognises Turkish, English and German column names and values, plus Interactive Brokers activity statements; duplicate-safe |
 | 🏦 **TEFAS funds** | Upload price history from TEFAS exports or type it in; funds join charts and rebalancing |
 | ⚖️ **Rebalancing suggestions** | Exact buy/sell quantities to reach any model's target, whole shares for BIST, never overdrawing cash |
 | 📊 **Benchmarks & inflation** | Compare in TRY, USD or EUR against BIST100, S&P 500, DAX, gold and Turkish, US or German CPI (TCMB EVDS, FRED/BLS, Bundesbank — OECD as fallback) — nominal and real returns |

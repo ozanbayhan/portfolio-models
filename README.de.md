@@ -45,7 +45,7 @@ Transaktionen, Dividenden, Ein- und Auszahlungen, Cash in mehreren Währungen, g
 - 🎯 **Black-Litterman mit Ihren Einschätzungen**
 - 🔒 **Obergrenze je Wert** (z. B. max. 25 %)
 - 💼 **Portfolio-Tracker** — Positionen, Käufe/Verkäufe, Dividenden, Ein-/Auszahlungen, Durchschnittskosten, realisierter und offener G/V
-- 📥 **Import von Depotauszügen** — erkennt deutsche, englische und türkische Spalten und Begriffe (Kauf, Verkauf, Dividende …)
+- 📥 **Import von Depotauszügen** — erkennt deutsche, englische und türkische Spalten und Begriffe (Kauf, Verkauf, Dividende …) sowie Interactive-Brokers-Aktivitätsübersichten
 - 🏦 **TEFAS-Fonds** (türkische Investmentfonds) mit hochgeladener oder manueller Preishistorie
 - ⚖️ **Rebalancing-Vorschläge** — exakte Stückzahlen, ganze BIST-Aktien, ohne Cash zu überziehen
 - 📊 **Benchmarks und Inflation** — in Lira, US-Dollar oder Euro gegen BIST100, S&P 500, DAX, Gold und den türkischen, US- oder deutschen VPI (TCMB EVDS, FRED/BLS, Bundesbank; OECD als Rückfall); nominale und reale Rendite

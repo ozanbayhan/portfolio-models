@@ -85,3 +85,56 @@ def test_german_and_english_statements():
     assert [(r["İşlem"], r["Tür"], r["Sembol"]) for r in rows] == [
         ("Al", KIND_BIST, "THYAO"), ("Sat", KIND_BIST, "THYAO"), ("Temettü", KIND_BIST, "THYAO"),
         ("Para yatır", "Nakit", "EUR"), ("Para çek", "Nakit", "TRY")]
+
+
+# Anonimleştirilmiş, elle yazılmış örnek: gerçek hesap verisi değildir.
+IBKR_STATEMENT = """\
+Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,Interactive Brokers LLC
+Statement,Data,Title,Activity Statement
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Account,U0000000
+Deposits & Withdrawals,Header,Currency,Settle Date,Description,Amount
+Deposits & Withdrawals,Data,USD,2026-01-02,Electronic Fund Transfer,"5,000"
+Deposits & Withdrawals,Data,USD,2026-03-10,Disbursement Initiated by Example User,-250
+Deposits & Withdrawals,Data,Total,,,"4,750"
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,USD,VOO,"2026-01-05, 10:30:01","1,000",612.25,613,-612250,-1,612251,0,750,O
+Trades,Data,Order,Stocks,USD,AAPL,"2026-01-06, 15:59:59",10,230.5,231,-2305,-1,2306,0,5,O
+Trades,Data,ClosedLot,Stocks,USD,AAPL,2026-01-06,4,230.5,,,,922,,,
+Trades,Data,Order,Stocks,USD,AAPL,"2026-02-20, 09:45:12",-4,241,240,964,-1,-922.2,40.8,4,C
+Trades,SubTotal,,Stocks,USD,AAPL,,6,,,-1341,-2,1383.8,40.8,9,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,,Proceeds,Comm in USD,,,MTM in USD,Code
+Trades,Data,Order,Forex,USD,EUR.USD,"2026-01-03, 08:00:00",-100,1.04,,104,-2,,,0,
+Trades,Total,,Stocks,USD,,,,,,-613591,-3,613634,40.8,759,
+Dividends,Header,Currency,Date,Description,Amount
+Dividends,Data,USD,2026-02-12,AAPL(US0378331005) Cash Dividend USD 0.26 per Share (Ordinary Dividend),1.56
+Dividends,Data,USD,2026-03-28,VOO(US9229083632) Cash Dividend USD 1.74 per Share (Ordinary Dividend),"1,740"
+Dividends,Data,USD,2026-03-29,VOO(US9229083632) Cash Dividend USD 1.74 per Share (Ordinary Dividend - Reversal),-17.4
+Dividends,Data,Total,,,1724.16
+Withholding Tax,Header,Currency,Date,Description,Amount,Code
+Withholding Tax,Data,USD,2026-02-12,AAPL(US0378331005) Cash Dividend USD 0.26 per Share - US Tax,-0.23,
+"""
+
+
+def test_interactive_brokers_statement():
+    rows, warns = parse_trades_file(IBKR_STATEMENT.encode("utf-8"), "U0000000_2026.csv")
+    assert [(r["Tarih"], r["İşlem"], r["Tür"], r["Sembol"], r["Adet"], r["Fiyat"], r.get("Tutar")) for r in rows] == [
+        ("2026-01-02", "Para yatır", "Nakit", "USD", None, None, 5000.0),
+        ("2026-03-10", "Para çek", "Nakit", "USD", None, None, 250.0),
+        ("2026-01-05", "Al", KIND_YAHOO, "VOO", 1000.0, 612.25, None),
+        ("2026-01-06", "Al", KIND_YAHOO, "AAPL", 10.0, 230.5, None),
+        ("2026-02-20", "Sat", KIND_YAHOO, "AAPL", 4.0, 241.0, None),
+        ("2026-02-12", "Temettü", KIND_YAHOO, "AAPL", None, None, 1.56),
+        ("2026-03-28", "Temettü", KIND_YAHOO, "VOO", None, None, 1740.0),
+    ]
+    # Forex işlemi ve eksi (iptal) temettü atlanır ve bildirilir
+    assert len(warns) == 2 and any("Forex" in w for w in warns) and any("Dividends" in w for w in warns)
+    summ, _ = aggregate_trades(parse_trades(rows)[0])
+    assert summ["AAPL"].qty == 6 and summ["VOO"].qty == 1000
+
+
+def test_interactive_brokers_statement_without_trades():
+    csv = "Statement,Header,Field Name,Field Value\nTrades,Header,DataDiscriminator,Asset Category,Symbol\n"
+    with pytest.raises(ValueError, match="Interactive Brokers"):
+        parse_trades_file(csv.encode(), "ibkr.csv")
